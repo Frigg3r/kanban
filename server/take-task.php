@@ -30,6 +30,15 @@ if ($taskId <= 0 || $tabNum <= 0) {
     exit;
 }
 
+$pg_db->Query('BEGIN');
+$task = $pg_db->Query("SELECT coalesce((to_jsonb(t)->>'max_teams')::int,3) AS max_teams
+    FROM canban.canban_task t WHERE id=$taskId AND NOT is_archived AND status_id<>3 FOR UPDATE", true);
+if (!$task) {
+    $pg_db->Query('ROLLBACK');
+    http_response_code(409);
+    exit(json_encode(['message'=>'Задача недоступна']));
+}
+$limit = (int)$task[0]['max_teams'];
 $busyParticipantQuery = "
     select 1
     from canban.canban_user_team cut
@@ -61,13 +70,13 @@ $teamsCountQuery = "
 $teamsCountResult = $pg_db->Query($teamsCountQuery, true);
 $teamsCount = (int)($teamsCountResult[0]['cnt'] ?? 0);
 
-if ($teamsCount >= 3) {
+if ($teamsCount >= $limit) {
     $pg_db->Close();
 
     http_response_code(400);
     echo json_encode([
         'ok' => false,
-        'message' => 'Нельзя создать больше 3 команд по задаче',
+        'message' => 'Достигнут лимит команд для этой задачи',
     ], JSON_UNESCAPED_UNICODE);
     exit;
 }
@@ -106,7 +115,10 @@ $updateTaskQuery = "
     where id = $taskId
 ";
 
-$pg_db->Query($updateTaskQuery);
+if (!$pg_db->Query($updateTaskQuery) || !$pg_db->Query('COMMIT')) {
+    http_response_code(500);
+    exit(json_encode(['message'=>'Не удалось создать команду']));
+}
 
 $pg_db->Close();
 

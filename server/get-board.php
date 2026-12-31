@@ -17,7 +17,8 @@ if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
 
 require_once(__DIR__ . '/utils/pg.connect.php');
 
-$query = "select * from canban.f_get_board()";
+$query = "select b.*, coalesce((to_jsonb(t)->>'max_teams')::int,3) as max_teams
+    from canban.f_get_board() b join canban.canban_task t on t.id=b.id";
 $data = $pg_db->Query($query, true);
 
 $pg_db->Close();

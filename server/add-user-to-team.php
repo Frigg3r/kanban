@@ -22,6 +22,16 @@ $_POST = json_decode(file_get_contents("php://input"), true);
 $teamId = (int)($_POST['team_id'] ?? 0);
 $tabNum = (int)($_POST['tab_num'] ?? 0);
 
+$pg_db->Query('BEGIN');
+$capacity = $pg_db->Query("SELECT t.quota FROM canban.canban_task t
+    JOIN canban.canban_team tm ON tm.task_id=t.id
+    WHERE tm.id=$teamId AND tm.status_id=1 AND NOT t.is_archived AND t.status_id<>3 FOR UPDATE OF t,tm", true);
+$count = $pg_db->Query("SELECT count(*) AS n FROM canban.canban_user_team WHERE team_id=$teamId",true);
+if (!$capacity || !$count || (int)$count[0]['n'] >= (int)$capacity[0]['quota']) {
+    $pg_db->Query('ROLLBACK');
+    http_response_code(409);
+    exit(json_encode(['message'=>'Команда недоступна или её квота заполнена']));
+}
 // проверяем, что сотрудник еще не участвует в этой задаче
 $checkQuery = "
     select 1
@@ -54,7 +64,10 @@ $insertQuery = "
     )
 ";
 
-$pg_db->Query($insertQuery);
+if (!$pg_db->Query($insertQuery) || !$pg_db->Query('COMMIT')) {
+    http_response_code(500);
+    exit(json_encode(['message'=>'Не удалось добавить участника']));
+}
 
 $pg_db->Close();
 
