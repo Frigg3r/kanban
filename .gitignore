@@ -34,3 +34,6 @@ coverage/
 *.swp
 
 server/config/db.php
+.local-kanban/
+/sql/
+/Запустить-Канбан.command

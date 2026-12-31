@@ -25,10 +25,21 @@ $tabNumSql = $tabNum === null ? 'null' : $tabNum;
 
 $query = "select canban.f_get_task_details($taskId, $teamSql, $tabNumSql) as data";
 $result = $pg_db->Query($query, true);
+$hasIdeas = $pg_db->Query("SELECT to_regclass('canban.canban_idea') AS name",true);
+$origin = null;
+if (!empty($hasIdeas[0]['name'])) {
+    $origin = $pg_db->Query("SELECT i.id, u.fio AS author, i.title, t.max_teams,
+        (SELECT string_agg(p.fio, ', ' ORDER BY p.fio) FROM canban.canban_idea_reaction r
+         JOIN canban.canban_user p ON p.tab_num=r.author WHERE r.idea_id=i.id AND r.kind=3) AS volunteers
+        FROM canban.canban_idea i JOIN canban.canban_user u ON u.tab_num=i.author
+        JOIN canban.canban_task t ON t.id=i.task_id WHERE i.task_id=$taskId", true);
+}
 $pg_db->Close();
 
 $data = $result[0]['data'] ?? null;
 
+if (is_string($data)) $data = json_decode($data,true);
+if ($data && $origin) $data['origin'] = $origin[0];
 echo json_encode([
     "ok" => true,
     "data" => is_string($data) ? json_decode($data, true) : $data

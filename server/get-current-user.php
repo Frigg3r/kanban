@@ -61,6 +61,12 @@ if (!$data || count($data) === 0) {
     exit;
 }
 
+ini_set('session.use_cookies', '0');
+session_start();
+$_SESSION['actor'] = $tabNum;
+$data[0]['local_session'] = session_id();
+session_write_close();
+
 echo json_encode([
     "ok" => true,
     "data" => $data[0]

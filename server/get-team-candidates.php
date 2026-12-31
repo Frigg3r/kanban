@@ -27,6 +27,9 @@ if ($taskId <= 0) {
     exit;
 }
 
+$hasIdeas = $pg_db->Query("SELECT to_regclass('canban.canban_idea') AS name",true);
+$priority = empty($hasIdeas[0]['name']) ? '' : "EXISTS (SELECT 1 FROM canban.canban_idea i
+    JOIN canban.canban_idea_reaction r ON r.idea_id=i.id WHERE i.task_id=$taskId AND r.kind=3 AND r.author=u.tab_num) DESC,";
 $query = "
     select
         u.tab_num,
@@ -38,7 +41,7 @@ $query = "
         join canban.canban_team ct on ct.id = cut.team_id
         where ct.task_id = $taskId
     )
-    order by u.fio
+    order by $priority u.fio
 ";
 
 $data = $pg_db->Query($query, true);
