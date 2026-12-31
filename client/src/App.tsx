@@ -69,7 +69,7 @@ export default function App() {
       <AppAuthContext.Provider value={{ currentUser }}>
         {showWelcome && (
           <WelcomeSplash
-            imageSrc={`${import.meta.env.BASE_URL}welcome/kanban-spring.png`}
+            imageSrc={`${import.meta.env.BASE_URL}welcome/kanban-winter.png`}
             onFinish={() => setShowWelcome(false)}
           />
         )}
