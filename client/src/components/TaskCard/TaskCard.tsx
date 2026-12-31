@@ -125,11 +125,11 @@ function TaskCard({ task, onClick, onDragStart }: TaskCardProps) {
           </Group>
         ) : isBacklogTaken ? (
           <Badge variant="light" color="blue" radius="sm">
-            Уже взяли: {task.active_teams_count}
+            Команд: {task.active_teams_count} из {task.max_teams ?? 3}
           </Badge>
         ) : (
           <Badge variant="light" color="green" radius="sm">
-            Свободна
+            {task.max_teams ? `Команд: 0 из ${task.max_teams}` : "Свободна"}
           </Badge>
         )}
 

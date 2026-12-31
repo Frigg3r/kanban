@@ -3,10 +3,11 @@ import { useAppAuth } from '../../app-auth';
 import styles from './KanbanHeader.module.css';
 
 interface KanbanHeaderProps {
+  onIdeasClick: () => void;
   onRatingClick: () => void;
 }
 
-export default function KanbanHeader({ onRatingClick }: KanbanHeaderProps) {
+export default function KanbanHeader({ onIdeasClick, onRatingClick }: KanbanHeaderProps) {
   const { currentUser } = useAppAuth();
 
   return (
@@ -26,6 +27,11 @@ export default function KanbanHeader({ onRatingClick }: KanbanHeaderProps) {
             </Stack>
           </Group>
 
+          <Button radius="md" size="sm" variant="gradient"
+            gradient={{ from: '#B93809', to: '#D15305', deg: 135 }}
+            fw={500} onClick={onIdeasClick}>
+            Банк идей
+          </Button>
           <Button
             radius="md"
             size="sm"

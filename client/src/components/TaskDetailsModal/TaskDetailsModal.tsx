@@ -10,6 +10,7 @@ import {
   Text,
   ThemeIcon,
 } from '@mantine/core';
+import { IdeaLink } from '../../pages/IdeasPage/IdeaLinks';
 import { IconChecklist } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
 import { kanbanApi } from '../../api/kanban';
@@ -38,6 +39,7 @@ import {
 import { useAppAuth } from '../../app-auth';
 
 interface TaskDetailsModalProps {
+  onOpenIdea: (id: string) => void;
   opened: boolean;
   taskId: number | null;
   teamId: number | null;
@@ -47,6 +49,7 @@ interface TaskDetailsModalProps {
 }
 
 export default function TaskDetailsModal({
+  onOpenIdea,
   opened,
   taskId,
   teamId,
@@ -528,6 +531,7 @@ export default function TaskDetailsModal({
           <Text c="dimmed">Нет данных по карточке</Text>
         ) : (
           <Stack gap="lg">
+            {taskDetails.origin && <IdeaLink origin={taskDetails.origin} onOpen={onOpenIdea}/>}
             <TaskEditableSection
               taskDetails={taskDetails}
               currentStatusColor={currentStatusColor}

@@ -26,10 +26,13 @@ import type { CreateTaskPayload } from '../../types/kanban-api';
 import type { KanbanAvailableUser } from '../../types/kanban';
 import styles from './CreateTaskModal.module.css';
 
+export type TaskDraft = Omit<CreateTaskPayload, 'created_by_tab_num'> & { max_teams?: number };
+
 interface CreateTaskModalProps {
+  source?: { title: string; description: string; author: { fio: string; tab_num: number } };
   opened: boolean;
   onClose: () => void;
-  onSubmit: (values: Omit<CreateTaskPayload, 'created_by_tab_num'>) => void;
+  onSubmit: (values: TaskDraft) => void;
   loading?: boolean;
   initiators?: KanbanAvailableUser[];
 }
@@ -40,9 +43,11 @@ export default function CreateTaskModal({
   onSubmit,
   loading = false,
   initiators = [],
+  source,
 }: CreateTaskModalProps) {
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
+  const [maxTeams, setMaxTeams] = useState<number | string>(1);
+  const [name, setName] = useState(source?.title ?? '');
+  const [description, setDescription] = useState(source?.description ?? '');
   const [score, setScore] = useState<number | string>(10);
   const [quota, setQuota] = useState<number | string>(1);
   const [deadline, setDeadline] = useState<string | null>(null);
@@ -71,11 +76,12 @@ export default function CreateTaskModal({
       trimmedName &&
         trimmedDescription &&
         deadline &&
-        numericScore > 0 &&
+        Number.isInteger(numericScore) && numericScore > 0 &&
+        (!source || [1,2,3].includes(Number(maxTeams))) && Number.isInteger(numericQuota) &&
         numericQuota > 0 &&
         numericQuota <= 3
     );
-  }, [trimmedName, trimmedDescription, deadline, numericScore, numericQuota]);
+  }, [trimmedName, trimmedDescription, deadline, numericScore, numericQuota, maxTeams, source]);
 
   const handleSubmit = () => {
     if (!canSubmit || !deadline) {
@@ -84,19 +90,20 @@ export default function CreateTaskModal({
 
     // onSubmit принимаем от родителя (KanbanBoard)
     onSubmit({
+      ...(source ? { max_teams: Number(maxTeams) } : {}),
       name: trimmedName,
       description: trimmedDescription,
       score: numericScore,
       quota: numericQuota,
       deadline,
-      initiator_tab_num: initiatorTabNum ? Number(initiatorTabNum) : null,
+      initiator_tab_num: source ? source.author.tab_num : initiatorTabNum ? Number(initiatorTabNum) : null,
     });
   };
 
   return (
     <Modal
       opened={opened}
-      onClose={onClose}
+      onClose={() => { if (!loading) onClose(); }}
       centered
       size={680}
       padding={0}
@@ -124,9 +131,9 @@ export default function CreateTaskModal({
           </ThemeIcon>
 
           <div>
-            <Text className={styles.heroTitle}>Создать карточку</Text>
+            <Text className={styles.heroTitle}>{source ? 'Задача из идеи' : 'Создать карточку'}</Text>
             <Text className={styles.heroSubtitle}>
-              Заполните задачу, назначьте баллы и срок выполнения
+              {source ? 'Инициатор · ' + source.author.fio : 'Заполните задачу, назначьте баллы и срок выполнения'}
             </Text>
           </div>
         </Group>
@@ -170,7 +177,7 @@ export default function CreateTaskModal({
                 }}
               />
 
-              <Select
+              {!source && <Select
                 label="Инициатор"
                 placeholder="По умолчанию - Вы"
                 data={initiators.map((user) => ({
@@ -185,7 +192,7 @@ export default function CreateTaskModal({
                 size="sm"
                 nothingFoundMessage="Инициаторы не найдены"
                 leftSection={<IconUserCircle size={16} />}
-              />
+              />}
 
               <Group grow align="flex-start">
                 <NumberInput
@@ -213,6 +220,8 @@ export default function CreateTaskModal({
                 />
               </Group>
 
+              {source && <NumberInput label="Максимум команд" description="Команды создаются, когда сотрудники берут задачу в работу."
+                value={maxTeams} onChange={setMaxTeams} min={1} max={3} allowDecimal={false} required radius="md" size="sm" />}
               <DatePickerInput
                 label="Дедлайн"
                 placeholder="Выберите дату"
@@ -253,7 +262,7 @@ export default function CreateTaskModal({
               onClick={handleSubmit}
               loading={loading}
             >
-              Создать
+              {source ? 'Одобрить и добавить в бэклог' : 'Создать'}
             </Button>
           </Group>
         </Group>

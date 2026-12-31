@@ -10,6 +10,7 @@ export interface KanbanTask {
   deadline_short: string;
   deadline_full: string;
   participants_count: number;
+  max_teams?: number;
   active_teams_count: number;
   board_status: KanbanStatus;
   team_id: number | null;
@@ -37,6 +38,7 @@ export interface KanbanTeamDetails {
 }
 
 export interface KanbanTaskDetails {
+  origin?: { id: string; author: string; title: string; max_teams: number; volunteers: string | null };
   id: number;
   name: string;
   description: string;
@@ -65,6 +67,7 @@ export interface KanbanAvailableUser {
 }
 
 export interface KanbanCurrentUser {
+  local_session?: string;
   tab_num: number;
   fio: string;
   email: string;

@@ -53,8 +53,13 @@ const groupTasksByStatus = (tasks: KanbanTask[]) => {
 };
 
 export default function KanbanBoard({
+  initialTask, onOpenIdea,
+  onIdeasClick,
   onRatingClick,
 }: {
+  initialTask?: number;
+  onOpenIdea: (id: string) => void;
+  onIdeasClick: () => void;
   onRatingClick: () => void;
 }) {
   const [tasks, setTasks] = useState<KanbanTask[]>([]);
@@ -68,7 +73,7 @@ export default function KanbanBoard({
   const [selectedTask, setSelectedTask] = useState<{
     taskId: number;
     teamId: number | null;
-  } | null>(null);
+  } | null>(initialTask ? { taskId: initialTask, teamId: null } : null);
   const [draggedTask, setDraggedTask] = useState<KanbanTask | null>(null);
   const [isDroppingTask, setIsDroppingTask] = useState(false);
 
@@ -287,7 +292,7 @@ export default function KanbanBoard({
 
   return (
     <Box className={styles.boardPage}>
-      <KanbanHeader onRatingClick={onRatingClick} />
+      <KanbanHeader onIdeasClick={onIdeasClick} onRatingClick={onRatingClick} />
 
       <KanbanActions
         canCreateTask={canCreateTask}
@@ -340,7 +345,7 @@ export default function KanbanBoard({
         onClose={() => setCreateUserOpened(false)}
       />
 
-      <TaskDetailsModal
+      <TaskDetailsModal onOpenIdea={onOpenIdea}
         opened={selectedTask !== null}
         taskId={selectedTask?.taskId ?? null}
         teamId={selectedTask?.teamId ?? null}

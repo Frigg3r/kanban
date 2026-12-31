@@ -7,7 +7,9 @@ import KanbanBoard from './components/KanbanBoard/KanbanBoard';
 import RatingPage from './pages/RatingPage/RatingPage';
 import WelcomeSplash from './components/WelcomeSplash/WelcomeSplash';
 
-type AppView = 'kanban' | 'rating';
+import IdeasPage from './pages/IdeasPage/IdeasPage';
+
+type AppView = 'ideas' | 'kanban' | 'rating';
 
 function getCurrentTabNum() {
   // временно: пока нет нормальной авторизации
@@ -18,7 +20,9 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState<KanbanCurrentUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [view, setView] = useState<AppView>('kanban');
+  const [ideaId, setIdeaId] = useState('');
+  const [taskId, setTaskId] = useState<number>();
+  const [view, setView] = useState<AppView>(location.hash === '#ideas' ? 'ideas' : 'kanban');
   const [showWelcome, setShowWelcome] = useState(false);
 
   useEffect(() => {
@@ -30,7 +34,7 @@ export default function App() {
       try {
         const user = await kanbanApi.getCurrentUser(getCurrentTabNum());
         setCurrentUser(user);
-        setShowWelcome(true);
+        setShowWelcome(location.hash !== '#ideas');
       } catch (err) {
         console.error('Ошибка загрузки текущего пользователя:', err);
         setError(
@@ -71,9 +75,15 @@ export default function App() {
         )}
 
         {view === 'kanban' ? (
-          <KanbanBoard onRatingClick={() => setView('rating')} />
+          <KanbanBoard initialTask={taskId}
+            onOpenIdea={id => { setIdeaId(id); setView('ideas'); }}
+            onIdeasClick={() => { setIdeaId(''); setView('ideas'); }} onRatingClick={() => { setTaskId(undefined); setView('rating'); }} />
         ) : (
-          <RatingPage onBackClick={() => setView('kanban')} />
+          view === 'ideas' ? (
+            <IdeasPage user={currentUser} initialIdea={ideaId}
+              onTask={id => { setTaskId(id); setView('kanban'); }}
+              onBack={() => { setTaskId(undefined); setView('kanban'); }} />
+          ) : <RatingPage onBackClick={() => setView('kanban')} />
         )}
       </AppAuthContext.Provider>
     );
